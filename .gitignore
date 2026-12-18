@@ -4,3 +4,6 @@ results_run.log
 *.zip
 submission/
 شرح_المشروع_بالعربي.md
+video/remotion/node_modules
+video/remotion/out/
+video/voice/
