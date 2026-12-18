@@ -1,0 +1,117 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Report</title><style>
+body{font-family:Calibri,Arial,sans-serif;font-size:11pt;margin:28px 40px;color:#111}
+h1{font-size:19pt;margin:0 0 4px} h2{font-size:13.5pt;margin:18px 0 6px;color:#1d3d6b}
+.sub{color:#444;margin-bottom:14px} table{border-collapse:collapse;font-size:8.6pt;width:100%}
+th,td{border:1px solid #bbb;padding:3px 4px;text-align:center} th{background:#e8eef7}
+img{width:100%;margin:6px 0} .box{background:#f3f6fa;border:1px solid #cdd8e6;padding:8px 12px}
+code{font-size:9.5pt} .pb{page-break-before:always}
+</style></head><body>
+<h1>Forensic Biometric Authentication from Face and Fingerprint Images, and the Effect of Image Noise</h1>
+<div class="sub">AI in Forensic Analysis &mdash; Course Project &nbsp;|&nbsp; Ahmed Ali &amp; Ibrahim Othman &nbsp;|&nbsp;
+Faculty of Artificial Intelligence, Kafrelsheikh University &nbsp;|&nbsp; Instructors: Dr. Mahmoud Yassin, Dr. Alaa</div>
+
+<h2>1. Goal</h2>
+<p>Build a program that identifies a person from a <b>face image</b> and a <b>fingerprint image</b> and outputs
+<b>Authenticated</b> (with the identity) or <b>Not Authenticated</b>; then add noise to the images, compute the
+<b>error</b> and <b>error percentage</b>, and compare the results <b>before and after noise</b>.</p>
+
+<h2>2. Data</h2>
+<ul>
+<li><b>Faces:</b> AT&amp;T / Olivetti database &mdash; 40 people &times; 10 grey images (64&times;64).</li>
+<li><b>Fingerprints:</b> FVC2002 (Fingerprint Verification Competition) sets DB1_B&ndash;DB4_B &mdash; 40 fingers &times; 8 impressions, four different sensors.</li>
+<li>Face person <i>i</i> is paired with finger <i>i</i>, giving <b>40 virtual people</b> (standard multimodal protocol when no paired database exists).</li>
+<li><b>People 1&ndash;30 are enrolled</b> in the database. <b>People 31&ndash;40 are impostors</b> who are never enrolled and must be rejected.</li>
+<li>Enrolment uses face images 1&ndash;5 and finger impressions 1&ndash;4; testing uses the other images (face 6&ndash;10, finger 5&ndash;8).
+Every face probe is combined with every finger probe of the same person &rarr; <b>800 authentication attempts</b> per condition
+(600 genuine, 200 impostor).</li>
+</ul>
+
+<h2>3. Method</h2>
+<ul>
+<li><b>Face matcher &ndash; Fisherfaces:</b> PCA followed by Linear Discriminant Analysis trained on the enrolment images; similarity = cosine similarity to each person&rsquo;s enrolment images (best one).</li>
+<li><b>Fingerprint matcher:</b> ridge-area mask &rarr; contrast enhancement (CLAHE) &rarr; SIFT key points with RootSIFT descriptors &rarr;
+Lowe ratio test &rarr; RANSAC similarity transform with a physical plausibility check (scale 0.8&ndash;1.25, rotation &lt; 45&deg;).
+Score = number of geometrically consistent matching points.</li>
+<li><b>Fusion and decision:</b> both scores are normalised to [0,1] and averaged (sum rule). The person with the highest fused score is the
+identity; the result is <b>Authenticated</b> only if that score &ge; threshold <b>0.470</b>, otherwise <b>Not Authenticated</b>.
+The threshold was chosen on clean data to minimise the total error and then <i>kept fixed</i> for all noisy tests.</li>
+<li><b>Noise</b> (added to the test images only &mdash; the evidence sample is degraded, the database is clean):
+Gaussian (&sigma; = 10, 20, 30, 50 grey levels), salt &amp; pepper (2, 5, 10, 20&nbsp;% of pixels), speckle (&sigma; = 0.1&ndash;0.5).
+Each noise is also tested after a simple filter (median 3&times;3 for salt &amp; pepper, Gaussian 3&times;3 otherwise).</li>
+</ul>
+
+<h2>4. Error measures</h2>
+<div class="box">
+<b>Image error</b> (noisy image vs original): &nbsp; MSE = mean((I<sub>noisy</sub> &minus; I)<sup>2</sup>), &nbsp;
+PSNR = 10&middot;log<sub>10</sub>(255<sup>2</sup>/MSE) dB, &nbsp;
+<b>Image error % = mean|I<sub>noisy</sub> &minus; I| / 255 &times; 100</b>.<br>
+<b>Recognition error</b>: accuracy = correct decisions / attempts (a genuine person is correct only if authenticated <i>as the right person</i>;
+an impostor is correct only if rejected); <b>Error % = 100 &minus; accuracy</b>;
+FAR = impostors accepted %; FRR = genuine people rejected %. &nbsp;<b>Change</b> = error % after noise &minus; error % before noise.
+</div>
+
+<h2>5. Results before noise (clean)</h2>
+<p>System accuracy <b>92.4&nbsp;%</b> (error <b>7.6&nbsp;%</b>), FAR <b>0.0&nbsp;%</b>,
+FRR 10.2&nbsp;%. Face alone identifies 92.7&nbsp;% of probes correctly, the fingerprint alone
+85.8&nbsp;%, and the fused system 98.8&nbsp;% &mdash; combining the two biometrics is better than either one.</p>
+
+<img src="noise_examples.png">
+<p style="font-size:9pt;color:#444;margin-top:0">Figure 1. The same face and fingerprint before noise and with each noise type (level 3), and after the median filter.</p>
+
+<h2 class="pb">6. Results after noise &mdash; full comparison</h2>
+<table><tr><th rowspan=2>Noise</th><th rowspan=2>Level</th><th rowspan=2>Filter</th><th colspan=4>Image error</th>
+<th colspan=2>Rank-1 %</th><th colspan=5>Authentication system</th></tr>
+<tr><th>Face MSE</th><th>Face PSNR dB</th><th>Face err %</th><th>Finger err %</th><th>Face</th><th>Finger</th>
+<th>Accuracy %</th><th>Error %</th><th>Change</th><th>FAR %</th><th>FRR %</th></tr>
+<tr><td>None (clean)</td><td>0</td><td>no</td><td>0.0</td><td>inf</td><td>0.00</td><td>0.00</td><td>92.7</td><td>85.8</td><td><b>92.4</b></td><td><b>7.6</b></td><td>+0.0</td><td>0.0</td><td>10.2</td></tr>
+<tr><td>Gaussian</td><td>10</td><td>no</td><td>99.9</td><td>28.1</td><td>3.12</td><td>2.90</td><td>92.7</td><td>86.7</td><td><b>91.0</b></td><td><b>9.0</b></td><td>+1.4</td><td>0.0</td><td>12.0</td></tr>
+<tr><td>Gaussian</td><td>10</td><td>yes</td><td>51.3</td><td>31.4</td><td>1.97</td><td>2.29</td><td>93.3</td><td>81.7</td><td><b>91.8</b></td><td><b>8.2</b></td><td>+0.6</td><td>0.0</td><td>11.0</td></tr>
+<tr><td>Gaussian</td><td>20</td><td>no</td><td>397.9</td><td>22.1</td><td>6.24</td><td>5.73</td><td>92.0</td><td>75.8</td><td><b>88.4</b></td><td><b>11.6</b></td><td>+4.0</td><td>0.0</td><td>15.5</td></tr>
+<tr><td>Gaussian</td><td>20</td><td>yes</td><td>94.6</td><td>28.5</td><td>2.92</td><td>3.25</td><td>92.7</td><td>80.0</td><td><b>90.1</b></td><td><b>9.9</b></td><td>+2.2</td><td>0.0</td><td>13.2</td></tr>
+<tr><td>Gaussian</td><td>30</td><td>no</td><td>881.1</td><td>18.7</td><td>9.32</td><td>8.51</td><td>92.7</td><td>65.8</td><td><b>84.8</b></td><td><b>15.2</b></td><td>+7.6</td><td>0.0</td><td>20.3</td></tr>
+<tr><td>Gaussian</td><td>30</td><td>yes</td><td>164.6</td><td>26.0</td><td>3.95</td><td>4.32</td><td>90.0</td><td>70.8</td><td><b>86.0</b></td><td><b>14.0</b></td><td>+6.4</td><td>0.0</td><td>18.7</td></tr>
+<tr><td>Gaussian</td><td>50</td><td>no</td><td>2267.1</td><td>14.6</td><td>15.09</td><td>13.76</td><td>92.0</td><td>59.2</td><td><b>71.4</b></td><td><b>28.6</b></td><td>+21.0</td><td>0.0</td><td>38.2</td></tr>
+<tr><td>Gaussian</td><td>50</td><td>yes</td><td>370.1</td><td>22.5</td><td>5.99</td><td>6.50</td><td>92.0</td><td>60.8</td><td><b>78.0</b></td><td><b>22.0</b></td><td>+14.4</td><td>0.0</td><td>29.3</td></tr>
+<tr><td>Salt &amp; pepper</td><td>0.02</td><td>no</td><td>372.2</td><td>22.5</td><td>1.01</td><td>1.00</td><td>92.7</td><td>79.2</td><td><b>89.1</b></td><td><b>10.9</b></td><td>+3.2</td><td>0.5</td><td>14.3</td></tr>
+<tr><td>Salt &amp; pepper</td><td>0.02</td><td>yes</td><td>42.1</td><td>32.7</td><td>1.18</td><td>1.28</td><td>93.3</td><td>84.2</td><td><b>91.5</b></td><td><b>8.5</b></td><td>+0.9</td><td>0.0</td><td>11.3</td></tr>
+<tr><td>Salt &amp; pepper</td><td>0.05</td><td>no</td><td>925.3</td><td>18.5</td><td>2.51</td><td>2.50</td><td>92.7</td><td>74.2</td><td><b>87.1</b></td><td><b>12.9</b></td><td>+5.2</td><td>0.0</td><td>17.2</td></tr>
+<tr><td>Salt &amp; pepper</td><td>0.05</td><td>yes</td><td>47.2</td><td>32.1</td><td>1.27</td><td>1.39</td><td>93.3</td><td>83.3</td><td><b>91.2</b></td><td><b>8.8</b></td><td>+1.1</td><td>2.5</td><td>10.8</td></tr>
+<tr><td>Salt &amp; pepper</td><td>0.1</td><td>no</td><td>1835.8</td><td>15.5</td><td>5.00</td><td>5.00</td><td>87.3</td><td>65.8</td><td><b>79.9</b></td><td><b>20.1</b></td><td>+12.5</td><td>0.0</td><td>26.8</td></tr>
+<tr><td>Salt &amp; pepper</td><td>0.1</td><td>yes</td><td>60.0</td><td>31.0</td><td>1.45</td><td>1.57</td><td>92.7</td><td>83.3</td><td><b>90.2</b></td><td><b>9.8</b></td><td>+2.1</td><td>1.0</td><td>12.7</td></tr>
+<tr><td>Salt &amp; pepper</td><td>0.2</td><td>no</td><td>3677.2</td><td>12.5</td><td>10.01</td><td>10.00</td><td>75.3</td><td>55.8</td><td><b>58.9</b></td><td><b>41.1</b></td><td>+33.5</td><td>0.0</td><td>54.7</td></tr>
+<tr><td>Salt &amp; pepper</td><td>0.2</td><td>yes</td><td>130.0</td><td>27.3</td><td>1.91</td><td>2.05</td><td>94.0</td><td>82.5</td><td><b>89.6</b></td><td><b>10.4</b></td><td>+2.8</td><td>0.5</td><td>13.7</td></tr>
+<tr><td>Speckle</td><td>0.1</td><td>no</td><td>217.4</td><td>24.9</td><td>4.41</td><td>4.03</td><td>92.7</td><td>85.8</td><td><b>90.9</b></td><td><b>9.1</b></td><td>+1.5</td><td>1.0</td><td>11.8</td></tr>
+<tr><td>Speckle</td><td>0.1</td><td>yes</td><td>67.9</td><td>30.0</td><td>2.39</td><td>2.94</td><td>92.7</td><td>86.7</td><td><b>91.6</b></td><td><b>8.4</b></td><td>+0.8</td><td>0.0</td><td>11.2</td></tr>
+<tr><td>Speckle</td><td>0.2</td><td>no</td><td>826.1</td><td>19.1</td><td>8.70</td><td>7.96</td><td>90.7</td><td>75.0</td><td><b>85.9</b></td><td><b>14.1</b></td><td>+6.5</td><td>0.0</td><td>18.8</td></tr>
+<tr><td>Speckle</td><td>0.2</td><td>yes</td><td>156.5</td><td>26.3</td><td>3.79</td><td>4.60</td><td>93.3</td><td>80.8</td><td><b>87.9</b></td><td><b>12.1</b></td><td>+4.5</td><td>1.0</td><td>15.8</td></tr>
+<tr><td>Speckle</td><td>0.3</td><td>no</td><td>1732.7</td><td>15.8</td><td>12.71</td><td>11.73</td><td>89.3</td><td>69.2</td><td><b>78.8</b></td><td><b>21.2</b></td><td>+13.6</td><td>0.0</td><td>28.3</td></tr>
+<tr><td>Speckle</td><td>0.3</td><td>yes</td><td>294.5</td><td>23.5</td><td>5.22</td><td>6.30</td><td>92.7</td><td>66.7</td><td><b>81.6</b></td><td><b>18.4</b></td><td>+10.8</td><td>0.0</td><td>24.5</td></tr>
+<tr><td>Speckle</td><td>0.5</td><td>no</td><td>4014.7</td><td>12.1</td><td>19.71</td><td>18.43</td><td>76.7</td><td>53.3</td><td><b>57.2</b></td><td><b>42.8</b></td><td>+35.1</td><td>0.0</td><td>57.0</td></tr>
+<tr><td>Speckle</td><td>0.5</td><td>yes</td><td>683.5</td><td>19.9</td><td>7.93</td><td>9.52</td><td>74.0</td><td>53.3</td><td><b>58.8</b></td><td><b>41.2</b></td><td>+33.6</td><td>0.0</td><td>55.0</td></tr></table>
+<img src="accuracy_vs_noise.png">
+<img src="error_vs_noise.png">
+
+<h2>7. Discussion</h2>
+<ul>
+<li><b>Noise increases the error.</b> The worst case is Speckle level 0.5: accuracy falls from
+92.4&nbsp;% to 57.2&nbsp;% (error 7.6&nbsp;% &rarr; 42.8&nbsp;%,
+a rise of 35.1 percentage points).</li>
+<li><b>The system fails safely.</b> Noise mostly raises FRR (genuine people rejected), while FAR stays near 0&nbsp;%: a noisy sample makes the
+system say &ldquo;Not Authenticated&rdquo; instead of accepting the wrong person, which is the correct behaviour for forensic use.</li>
+<li><b>Fingerprints are more sensitive than faces.</b> Noise creates false ridge details and destroys the small key points the matcher relies on,
+while the face matcher uses the overall shape of the face and is more robust.</li>
+<li><b>Filtering helps.</b> For Gaussian &sigma;=50, a 3&times;3 filter cuts the face image error from 15.1&nbsp;% to
+6.0&nbsp;% and raises accuracy from 71.4&nbsp;% to 78.0&nbsp;%.
+The median filter is especially effective against salt &amp; pepper noise.</li>
+<li><b>Fusion adds robustness:</b> when one biometric is badly degraded the other still carries the decision.</li>
+</ul>
+
+<h2>8. Limitations</h2>
+<p>Small public databases; virtual (paired) identities; the threshold is tuned on the same clean test images (no separate validation set);
+classical (non-deep) matchers chosen for transparency and to run on a laptop without a GPU.</p>
+
+<h2>9. How to run</h2>
+<p><code>pip install -r requirements.txt</code> &rarr; <code>python download_data.py</code> &rarr; <code>python experiments.py</code>
+(all tables and figures) &rarr; <code>python app.py</code> (interactive program: choose a person, a noise type and level, press AUTHENTICATE).</p>
+<p style="font-size:9pt;color:#555">AI usage: Claude (Anthropic) assisted with code and English writing; the team ran the experiments and is responsible for the content.</p>
+</body></html>

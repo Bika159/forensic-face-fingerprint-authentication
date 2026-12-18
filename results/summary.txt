@@ -1,0 +1,39 @@
+FACE + FINGERPRINT AUTHENTICATION - RESULTS
+============================================================
+Enrolled people: 30; impostors: 10; attempts per condition: 800
+Decision threshold on fused score: 0.470
+
+CLEAN (no noise):
+  system accuracy 92.38%  -> error 7.63%
+  FAR 0.00%   FRR 10.17%   wrong identity 0.00%
+  face-only rank-1 92.67%   fingerprint-only rank-1 85.83%
+
+noise         level  filter    acc%    err%     chg   FAR%   FRR%  face%  fing%  pixErr%   PSNR
+none            0.0      no   92.38    7.63   +0.00   0.00  10.17   92.7   85.8     0.00    inf
+gaussian       10.0      no   91.00    9.00   +1.37   0.00  12.00   92.7   86.7     3.13   28.1
+gaussian       10.0     yes   91.75    8.25   +0.62   0.00  11.00   93.3   81.7     1.97   31.4
+gaussian       20.0      no   88.38   11.62   +4.00   0.00  15.50   92.0   75.8     6.24   22.1
+gaussian       20.0     yes   90.12    9.88   +2.25   0.00  13.17   92.7   80.0     2.92   28.5
+gaussian       30.0      no   84.75   15.25   +7.62   0.00  20.33   92.7   65.8     9.32   18.7
+gaussian       30.0     yes   86.00   14.00   +6.37   0.00  18.67   90.0   70.8     3.95   26.0
+gaussian       50.0      no   71.38   28.62  +21.00   0.00  38.17   92.0   59.2    15.09   14.6
+gaussian       50.0     yes   78.00   22.00  +14.37   0.00  29.33   92.0   60.8     5.99   22.5
+salt_pepper    0.02      no   89.12   10.88   +3.25   0.50  14.33   92.7   79.2     1.01   22.5
+salt_pepper    0.02     yes   91.50    8.50   +0.87   0.00  11.33   93.3   84.2     1.18   32.7
+salt_pepper    0.05      no   87.12   12.88   +5.25   0.00  17.17   92.7   74.2     2.51   18.5
+salt_pepper    0.05     yes   91.25    8.75   +1.12   2.50  10.83   93.3   83.3     1.28   32.1
+salt_pepper     0.1      no   79.88   20.13  +12.50   0.00  26.83   87.3   65.8     5.00   15.5
+salt_pepper     0.1     yes   90.25    9.75   +2.12   1.00  12.67   92.7   83.3     1.45   31.0
+salt_pepper     0.2      no   58.88   41.12  +33.50   0.00  54.67   75.3   55.8    10.01   12.5
+salt_pepper     0.2     yes   89.62   10.38   +2.75   0.50  13.67   94.0   82.5     1.91   27.3
+speckle         0.1      no   90.88    9.13   +1.50   1.00  11.83   92.7   85.8     4.41   24.9
+speckle         0.1     yes   91.62    8.38   +0.75   0.00  11.17   92.7   86.7     2.39   30.0
+speckle         0.2      no   85.88   14.12   +6.50   0.00  18.83   90.7   75.0     8.70   19.1
+speckle         0.2     yes   87.88   12.12   +4.50   1.00  15.83   93.3   80.8     3.79   26.3
+speckle         0.3      no   78.75   21.25  +13.62   0.00  28.33   89.3   69.2    12.71   15.8
+speckle         0.3     yes   81.62   18.37  +10.75   0.00  24.50   92.7   66.7     5.22   23.5
+speckle         0.5      no   57.25   42.75  +35.12   0.00  57.00   76.7   53.3    19.71   12.1
+speckle         0.5     yes   58.75   41.25  +33.62   0.00  55.00   74.0   53.3     7.93   19.9
+
+err% = 100 - accuracy; chg = change in error vs clean (percentage points)
+pixErr% = mean |noisy - clean| / 255 x 100 on the face probes; PSNR in dB
